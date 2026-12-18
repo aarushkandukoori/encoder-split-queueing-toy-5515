@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toy queueing model of image encoder splitting for multimodal serving</title>
+<style>
+body{font:17px/1.55 Georgia,serif;max-width:760px;margin:2.2rem auto;padding:0 1rem;color:#111}
+h1{font-size:1.7rem;margin-bottom:.2rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ccc}
+table{border-collapse:collapse}td{border:1px solid #bbb;padding:.25rem .6rem;font:15px ui-monospace,Menlo,monospace}
+img,video{max-width:100%;height:auto}.note{background:#f4f4f4;padding:.7rem 1rem;border-left:4px solid #999}
+a{color:#0b4f9c}footer{margin-top:2.5rem;color:#555;font-size:.9rem}
+</style></head><body>
+<h1>Toy queueing model of image encoder splitting for multimodal serving</h1>
+<p>A tandem-queue toy on synthetic requests shows that moving image encoding to a separate, slower device adds a little latency at light load but moves the request rate where queueing makes time to first token climb, and that embedding transfer cost shifts both effects.</p>
+<p class="note">A small toy illustration on synthetic data. Inspired by Socek et al., Workload-Dependent Latency Benefits of Heterogeneous E/PD Disaggregation in Dynamo for Multimodal Inference (arXiv:2612.15515).
+It is not a reproduction of that paper and does not use its data or results.</p>
+<h2>What the demo does</h2><p>Pure standard library simulation (matplotlib optional, with a built-in PNG fallback so it runs on a bare Python 3). Synthetic Poisson requests with 1 to 4 images each, fixed seed, common random numbers across rates. Three layouts as FCFS tandem queues: one shared accelerator doing encode then prefill, and a split layout (encoder device 25 percent slower, serialized embedding link, prefill-only main device) with a fast or slow toy link. Sweeps arrival rate from 0.5 to 7.5 requests per second and reports P90 time to first token at light and moderate load, the rate where P90 first doubles, and the analytic bottleneck rate of each layout. Writes results/results.json (12 flat keys) and results/figure.png (900x600, log y, black and white friendly).</p>
+<h2>What it showed (synthetic data, one toy setup)</h2>
+<table><tr><td>P90 first-token time, light load, shared device (ms)</td><td>297.4</td></tr><tr><td>P90 first-token time, light load, split fast link (ms)</td><td>345.4</td></tr><tr><td>P90 first-token time, light load, split slow link (ms)</td><td>551.3</td></tr><tr><td>P90 first-token time at 5 req/s, shared device (ms)</td><td>4032.2</td></tr><tr><td>P90 first-token time at 5 req/s, split fast link (ms)</td><td>630.1</td></tr><tr><td>P90 first-token time at 5 req/s, split slow link (ms)</td><td>1002.2</td></tr><tr><td>Rate where P90 doubles, shared device (req/s)</td><td>3.0</td></tr><tr><td>Rate where P90 doubles, split fast link (req/s)</td><td>5.5</td></tr><tr><td>Rate where P90 doubles, split slow link (req/s)</td><td>5.5</td></tr><tr><td>Bottleneck rate, shared device (req/s)</td><td>5.33</td></tr><tr><td>Bottleneck rate, split fast link (req/s)</td><td>8.0</td></tr><tr><td>Bottleneck rate, split slow link (req/s)</td><td>7.14</td></tr></table>
+<ul><li>At light load (0.5 requests per second), splitting did not make first tokens faster. P90 time to first token was 297 ms for the shared accelerator, 345 ms for the split layout with a fast link and 551 ms with a slow link.</li><li>At 5 requests per second, the shared accelerator&#x27;s P90 rose to 4032 ms, while the split layouts stayed at 630 ms (fast link) and 1002 ms (slow link).</li><li>P90 first passed twice its light-load value at 3 requests per second for the shared accelerator and at 5.5 requests per second for both split layouts.</li><li>The analytic bottleneck rate was 5.33 requests per second for the shared accelerator, 8.00 for the split layout with a fast link and 7.14 with a slow link. So in this toy, the slow embedding link lowered the ceiling and added light-load latency.</li></ul>
+<p><img src="figure.png" alt="Figure from the demo run (synthetic data)"></p>
+
+<h2>Limits</h2><ul><li>All requests are synthetic and come from one fixed seed. Service times, link speeds and the 25 percent encoder slowdown are made-up toy settings, not measurements of any real system.</li><li>This is a simple first-come-first-served tandem queue. It does not use the paper&#x27;s data, models or hardware, and it is not a test of their method.</li><li>Only one sweep of arrival rates was run, so the numbers carry no error bars.</li></ul>
+<h2>A small project we could try</h2>
+<p><strong>Predicting the queueing onset of encoder splitting from per-stage timings</strong>. Can a simple tandem-queue model, fed only measured encode, embedding transfer and prefill timings, predict the request rate at which a separate encoder starts to delay queue-driven TTFT growth for a given image mix and link?</p>
+<ol><li>Week 1: extend the toy to several encoder and prefill workers, round-robin encoder dispatch, and a simple decode interference term.</li><li>Week 2: time encode, transfer and prefill stages for a small open vision language model on one GPU with vLLM.</li><li>Week 3: plug those timings into the model, predict the TTFT onset rate across image counts, then run a matching load sweep.</li><li>Week 4: write a short note on where the predicted onset matches the measured one and where it breaks down.</li></ol>
+<p><a href="proposal.pdf">Proposal as a one-page PDF</a></p>
+<h2>Code</h2><p><a href="https://github.com/aarushkandukoori/encoder-split-queueing-toy-5515">https://github.com/aarushkandukoori/encoder-split-queueing-toy-5515</a> (MIT license). Run it with
+<code>python3 src/run_demo.py</code>.</p>
+<footer>Made by Aarush Kandukoori, Carnegie Mellon University. Contact: akanduko@andrew.cmu.edu</footer>
+</body></html>

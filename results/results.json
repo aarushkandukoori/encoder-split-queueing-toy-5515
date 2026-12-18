@@ -1,0 +1,14 @@
+{
+  "p90_light_shared_ms": 297.4,
+  "p90_light_split_fast_ms": 345.4,
+  "p90_light_split_slow_ms": 551.3,
+  "p90_at5rps_shared_ms": 4032.2,
+  "p90_at5rps_split_fast_ms": 630.1,
+  "p90_at5rps_split_slow_ms": 1002.2,
+  "onset2x_shared_rps": 3.0,
+  "onset2x_split_fast_rps": 5.5,
+  "onset2x_split_slow_rps": 5.5,
+  "cap_shared_rps": 5.33,
+  "cap_split_fast_rps": 8.0,
+  "cap_split_slow_rps": 7.14
+}
